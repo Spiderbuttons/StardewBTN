@@ -14,6 +14,9 @@ using StardewModdingAPI.Events;
 #if (EnableConfig)
 using StardewModTemplate.Config;
 #endif
+#if (EnableConfig)
+using StardewModTemplate.Config;
+#endif
 // ReSharper disable MemberCanBePrivate.Global
 
 namespace StardewModTemplate
@@ -39,6 +42,9 @@ namespace StardewModTemplate
             ModHelper = helper;
             #if (EnableTranslations)
             i18n.Init(ModHelper.Translation);
+            #endif
+            #if (EnableConfig)
+            Config = helper.ReadConfig<ModConfig>();
             #endif
             #if (EnableShaders)
             ShaderUtilities.Helper = ModHelper;
