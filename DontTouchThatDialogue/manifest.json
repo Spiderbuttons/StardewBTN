@@ -1,0 +1,9 @@
+{
+    "Name": "Don't Touch That Dialogue",
+    "Author": "Spiderbuttons",
+    "Version": "1.0.0",
+    "Description": "Allow multiple mods that edit the same dialogue to have an equal chance of appearing, rather than one mod overwriting all the others.",
+    "UniqueID": "Spiderbuttons.DTTD",
+    "EntryDll": "DontTouchThatDialogue.dll",
+    "UpdateKeys": [ "Nexus:????" ]
+}
