@@ -1,0 +1,9 @@
+{
+    "Name": "ExperienceShare",
+    "Author": "Spiderbuttons",
+    "Version": "1.0.0",
+    "Description": "Share experience gains with your friends in multiplayer.",
+    "UniqueID": "Spiderbuttons.ExperienceShare",
+    "EntryDll": "ExperienceShare.dll",
+    "UpdateKeys": [ "Nexus:????" ]
+}
