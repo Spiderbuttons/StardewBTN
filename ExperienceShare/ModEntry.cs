@@ -13,13 +13,19 @@ namespace ExperienceShare
 {
     internal sealed class ModEntry : Mod
     {
-        public record ExperiencePacket(int Skill, int Amount);
+        // Skill is a string so we can also handle SpaceCore skills. Whether it's a vanilla skill
+        // or a SpaceCore skill is determined by whether the Skill can be parsed as an integer.
+        // If it can be parsed as an integer, it's a vanilla skill. If it can't, it's a SpaceCore skill.
+        public record ExperiencePacket(string Skill, int Amount);
         
         internal static string UNIQUE_ID => Manifest.UniqueID;
         internal static IManifest Manifest { get; set; } = null!;
         internal static IModHelper ModHelper { get; set; } = null!;
         internal static ModConfig Config { get; set; } = null!;
         internal static Harmony Harmony { get; set; } = null!;
+        
+        internal static IGenericModConfigMenuApi? GenericModConfigMenuApi { get; set; } = null;
+        internal static ISpaceCoreApi? SpaceCoreApi { get; set; } = null;
         
         internal static ExperiencePacket? CurrentPacket;
 
@@ -46,12 +52,13 @@ namespace ExperienceShare
         {
             if (CurrentPacket is not null) return;
             
-            if (which is 5 || howMuch <= 0) return; // TODO: I think one of the Luck skill mods reimplements skill int 5.
+            // One day I might account for the various luck skill mods/unofficial updates/etc. But for now, I'll just tell people to use the one that ports it to a SpaceCore skill.
+            if (which is 5 || howMuch <= 0) return;
             if (!__instance.IsLocalPlayer && Game1.IsServer) return;
             
             Log.Debug($"Farmer {__instance.displayName} gained {howMuch} experience in skill {which}.");
             
-            var packet = new ExperiencePacket(which, howMuch);
+            var packet = new ExperiencePacket(which.ToString(), howMuch);
             ModHelper.Multiplayer.SendMessage(packet, $"ExperienceShare", [UNIQUE_ID]);
         }
 
@@ -65,14 +72,64 @@ namespace ExperienceShare
             CurrentPacket = e.ReadAs<ExperiencePacket>();
             Log.Debug($"Received experience packet from player {Game1.getOnlineFarmers().FirstOrDefault(f => f.UniqueMultiplayerID == e.FromPlayerID)?.displayName} ({e.FromPlayerID}) for skill {CurrentPacket.Skill} with amount {CurrentPacket.Amount}.");
             
-            Game1.player.gainExperience(CurrentPacket.Skill, CurrentPacket.Amount);
+            if (int.TryParse(CurrentPacket.Skill, out var skillInt))
+            {
+                bool isValidByConfig = Farmer.getSkillNameFromIndex(skillInt) switch 
+                {
+                    "Farming" => Config.Farming,
+                    "Mining" => Config.Mining,
+                    "Fishing" => Config.Fishing,
+                    "Foraging" => Config.Foraging,
+                    "Luck" => Config.Luck,
+                    "Combat" => Config.Combat,
+                    _ => false
+                };
+                
+                if (!isValidByConfig)
+                {
+                    CurrentPacket = null;
+                    return;
+                }
+                
+                Game1.player.gainExperience(skillInt, CurrentPacket.Amount);
+            }
+            else if (SpaceCoreApi is not null)
+            {
+                if (!Config.CustomSkills.TryGetValue(CurrentPacket.Skill, out var isValidByConfig) || !isValidByConfig)
+                {
+                    CurrentPacket = null;
+                    return;
+                }
+                SpaceCoreApi.AddExperienceForCustomSkill(Game1.player, CurrentPacket.Skill, CurrentPacket.Amount);
+            } else {
+                Log.Warn($"Received experience packet for skill '{CurrentPacket.Skill}' but SpaceCore isn't installed. What mod is this skill from?");
+            }
+            
             CurrentPacket = null;
+            
         }
-
+        
         private void OnGameLaunched(object? sender, GameLaunchedEventArgs e)
         {
-            var configMenu = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
-            if (configMenu != null) Config.CreateConfigMenu(configMenu, ModManifest, Helper);
+            GenericModConfigMenuApi = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
+            SpaceCoreApi = Helper.ModRegistry.GetApi<ISpaceCoreApi>("spacechase0.SpaceCore");
+            Helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
+        }
+        
+        [EventPriority((EventPriority)int.MinValue)]
+        private void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
+        {
+            if (e.Ticks <= 4) return;
+            
+            Helper.Events.GameLoop.UpdateTicked -= OnUpdateTicked;
+            
+            if (SpaceCoreApi is not null)
+            {
+                Config.CheckForSpaceCoreSkills();
+                ModHelper.WriteConfig(Config);
+            }
+            
+            if (GenericModConfigMenuApi != null) Config.CreateConfigMenu(GenericModConfigMenuApi, ModManifest, Helper);
         }
 
         private void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
