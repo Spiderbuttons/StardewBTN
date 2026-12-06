@@ -91,7 +91,7 @@ namespace SpiderCore.Common.Integration
         /// <param name="skill"></param>
         /// <param name="profession"></param>
         /// <returns>int profession ID</returns>
-        int? GetProfessionId(string skill, string profession);
+        int GetProfessionId(string skill, string profession);
 
         /// Must have [XmlType("Mods_SOMETHINGHERE")] attribute (required to start with "Mods_")
         void RegisterSerializerType(Type type);
