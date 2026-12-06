@@ -1,9 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using StardewModdingAPI;
 using SpiderCore.Common.Integration;
-using SpiderCore.Common.Logging;
 using StardewValley;
 
 // ReSharper disable MemberCanBePrivate.Global
@@ -62,7 +60,7 @@ namespace ExperienceShare.Config
             
             config.AddParagraph(
                 mod: ModManifest,
-                text: () => "These settings control whether you accept shared experience from other players, NOT whether you share your own experience to them. All experience gains are always sent to every player, but each individual player can choose whether they want to receive that experience or not. If you want to level a skill without help from others, you should disable that skill in this settings menu."
+                text: i18n.Config_Explanation
             );
 
             var boolProperties = GetType().GetProperties().Where(p => p.PropertyType == typeof(bool)).ToList();
