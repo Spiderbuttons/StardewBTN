@@ -9,7 +9,7 @@ using StardewValley.Monsters;
 
 namespace SpiderCore.Common.Integration
 {
-    public interface IApi
+    public interface ISpaceCoreApi
     {
         /// <summary>
         /// Returns a list of all currently loaded skill's string IDs
