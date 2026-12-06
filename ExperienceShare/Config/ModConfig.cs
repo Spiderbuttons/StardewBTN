@@ -41,7 +41,7 @@ namespace ExperienceShare.Config
         {
             if (ModEntry.SpaceCoreApi is null) return;
             
-            foreach (var skill in ModEntry.SpaceCoreApi.GetCustomSkills())
+            foreach (var skill in ModEntry.SpaceCoreSkills)
             {
                 CustomSkills.TryAdd(skill, true);
             }

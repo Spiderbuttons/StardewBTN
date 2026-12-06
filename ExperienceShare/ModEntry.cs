@@ -1,10 +1,12 @@
-﻿using System.Linq;
+﻿using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
 using SpiderCore.Common.Integration;
 using SpiderCore.Common.Logging;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using ExperienceShare.Config;
+using StardewModdingAPI.Framework;
 using StardewValley;
 
 // ReSharper disable MemberCanBePrivate.Global
@@ -24,8 +26,9 @@ namespace ExperienceShare
         internal static ModConfig Config { get; set; } = null!;
         internal static Harmony Harmony { get; set; } = null!;
         
-        internal static IGenericModConfigMenuApi? GenericModConfigMenuApi { get; set; } = null;
-        internal static ISpaceCoreApi? SpaceCoreApi { get; set; } = null;
+        internal static IGenericModConfigMenuApi? GenericModConfigMenuApi { get; set; }
+        internal static ISpaceCoreApi? SpaceCoreApi { get; set; }
+        internal static List<string> SpaceCoreSkills { get; set; } = [];
         
         internal static ExperiencePacket? CurrentPacket;
 
@@ -45,7 +48,6 @@ namespace ExperienceShare
 
             Helper.Events.Multiplayer.ModMessageReceived += OnModMessageReceived;
             Helper.Events.GameLoop.GameLaunched += OnGameLaunched;
-            Helper.Events.Input.ButtonPressed += OnButtonPressed;
         }
 
         private static void Farmer_gainExperience_Postfix(Farmer __instance, int which, int howMuch)
@@ -56,9 +58,15 @@ namespace ExperienceShare
             if (which is 5 || howMuch <= 0) return;
             if (!__instance.IsLocalPlayer && Game1.IsServer) return;
             
-            Log.Debug($"Farmer {__instance.displayName} gained {howMuch} experience in skill {which}.");
-            
             var packet = new ExperiencePacket(which.ToString(), howMuch);
+            ModHelper.Multiplayer.SendMessage(packet, $"ExperienceShare", [UNIQUE_ID]);
+        }
+        
+        private static void SpaceCore_AddExperience_Postfix(string skillName, int amt)
+        {
+            if (CurrentPacket is not null || !SpaceCoreSkills.Contains(skillName)) return;
+            
+            var packet = new ExperiencePacket(skillName, amt);
             ModHelper.Multiplayer.SendMessage(packet, $"ExperienceShare", [UNIQUE_ID]);
         }
 
@@ -70,7 +78,6 @@ namespace ExperienceShare
                ) return;
 
             CurrentPacket = e.ReadAs<ExperiencePacket>();
-            Log.Debug($"Received experience packet from player {Game1.getOnlineFarmers().FirstOrDefault(f => f.UniqueMultiplayerID == e.FromPlayerID)?.displayName} ({e.FromPlayerID}) for skill {CurrentPacket.Skill} with amount {CurrentPacket.Amount}.");
             
             if (int.TryParse(CurrentPacket.Skill, out var skillInt))
             {
@@ -112,7 +119,10 @@ namespace ExperienceShare
         private void OnGameLaunched(object? sender, GameLaunchedEventArgs e)
         {
             GenericModConfigMenuApi = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
-            SpaceCoreApi = Helper.ModRegistry.GetApi<ISpaceCoreApi>("spacechase0.SpaceCore");
+            if (ModHelper.ModRegistry.IsLoaded("spacechase0.SpaceCore"))
+            {
+                SpaceCoreIntegration();
+            }
             Helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
         }
         
@@ -125,6 +135,7 @@ namespace ExperienceShare
             
             if (SpaceCoreApi is not null)
             {
+                SpaceCoreSkills = SpaceCoreApi.GetCustomSkills().ToList();
                 Config.CheckForSpaceCoreSkills();
                 ModHelper.WriteConfig(Config);
             }
@@ -132,10 +143,37 @@ namespace ExperienceShare
             if (GenericModConfigMenuApi != null) Config.CreateConfigMenu(GenericModConfigMenuApi, ModManifest, Helper);
         }
 
-        private void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
+        private void SpaceCoreIntegration()
         {
-            if (!Context.IsWorldReady)
+            SpaceCoreApi = Helper.ModRegistry.GetApi<ISpaceCoreApi>("spacechase0.SpaceCore");
+            if (SpaceCoreApi is null) return;
+
+            var spacecoreAssembly = SCore.Instance.ModRegistry.Get("spacechase0.SpaceCore")?.Mod?.GetType().Assembly;
+            if (spacecoreAssembly is null)
+            {
+                Log.Error("Unable to find SpaceCore assembly.");
                 return;
+            }
+
+            var skillsType = spacecoreAssembly.GetType("SpaceCore.Skills");
+            if (skillsType is null)
+            {
+                Log.Error("Unable to find SpaceCore skills type.");
+                return;
+            }
+            
+            var addExperienceMethod = skillsType.GetMethod("AddExperience", [typeof(Farmer), typeof(string), typeof(int)
+            ]);
+            if (addExperienceMethod is null)
+            {
+                Log.Error("Unable to find SpaceCore.Skills AddExperience method.");
+                return;
+            }
+            
+            Harmony.Patch(
+                original: addExperienceMethod,
+                postfix: new HarmonyMethod(typeof(ModEntry), nameof(SpaceCore_AddExperience_Postfix))
+            );
         }
     }
 }
