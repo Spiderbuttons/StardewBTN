@@ -5,5 +5,5 @@
     "Description": "Share experience gains with your friends in multiplayer.",
     "UniqueID": "Spiderbuttons.ExperienceShare",
     "EntryDll": "ExperienceShare.dll",
-    "UpdateKeys": [ "Nexus:????" ]
+    "UpdateKeys": [ "Nexus:56559" ]
 }
