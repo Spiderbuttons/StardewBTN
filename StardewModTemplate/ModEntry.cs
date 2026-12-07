@@ -47,6 +47,9 @@ namespace StardewModTemplate
             CommandHandler = new CommandHandler(ModHelper, Manifest, "$(RootCommand)");
             CommandHandler.Register();
             #endif
+			#if (EnableConfig)
+            Config = ModHelper.ReadConfig<ModConfig>();
+			#endif
 
             Harmony = new Harmony(ModManifest.UniqueID);
             Harmony.PatchAll();
