@@ -3,6 +3,7 @@
     <Project Path="SpiderCore/SpiderCore.Common/SpiderCore.Common.shproj" />
   </Folder>
   <Project Path="DontTouchThatDialogue/DontTouchThatDialogue.csproj" />
+  <Project Path="ExperienceShare/ExperienceShare.csproj" />
   <Project Path="FishPondDye/FishPondDye.csproj" />
   <Project Path="NoRedecoratingPlease/NoRedecoratingPlease.csproj" />
   <Project Path="StardewModTemplate/StardewModTemplate.csproj" />
