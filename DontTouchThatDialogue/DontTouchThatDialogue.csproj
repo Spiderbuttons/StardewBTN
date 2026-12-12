@@ -16,7 +16,7 @@
         <TranslationClassBuilder_AddGetByKey>true</TranslationClassBuilder_AddGetByKey>
         <TranslationClassBuilder_AddKeyMap>true</TranslationClassBuilder_AddKeyMap>
     </PropertyGroup>
-
+    
     <ItemGroup>
         <PackageReference Include="Krafs.Publicizer" Version="2.*">
             <PrivateAssets>all</PrivateAssets>
@@ -25,5 +25,11 @@
         <Publicize Include="StardewModdingAPI"/>
         <Publicize Include="Stardew Valley"/>
         <Publicize Include="StardewValley.GameData"/>
+        <Publicize Include="MonoGame.Framework" IncludeVirtualMembers="false"/>
+        <Publicize Include="MonoGame.Framework:Microsoft.Xna.Framework.Content.ContentManager.OpenStream" />
     </ItemGroup>
+
+    <PropertyGroup>
+        <PublicizerClearCacheOnClean>true</PublicizerClearCacheOnClean>
+    </PropertyGroup>
 </Project>

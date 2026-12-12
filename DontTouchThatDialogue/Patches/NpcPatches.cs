@@ -34,12 +34,12 @@ public class NpcPatches
                         type: typeof(LocalizedContentManager),
                         name: nameof(LocalizedContentManager.Load),
                         parameters: [typeof(string)],
-                        generics: [typeof(IDictionary<string, string>)]
+                        generics: [typeof(StackingDictionary)]
                     )
                 )
             );
 
-            Log.Instructions(matcher.InstructionEnumeration(), code);
+            // Log.Instructions(matcher.InstructionEnumeration(), code);
 
             return matcher.InstructionEnumeration();
         }
