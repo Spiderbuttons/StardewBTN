@@ -6,67 +6,38 @@ using SpiderCore.Common.Logging;
 
 namespace DontTouchThatDialogue;
 
-// public class StackingDictionary : Dictionary<string, string>
-// {
-//     public new string this[string key]
-//     {
-//         get => base[key];
-//         set
-//         {
-//             // if the key exists, append a GUID to the key and insert it
-//             if (base.ContainsKey(key))
-//             {
-//                 Log.Critical($"Key '{key}' already exists in StackingDictionary. Appending a GUID to the key.");
-//                 string newKey = $"{key}_{Guid.NewGuid()}";
-//                 base[newKey] = value;
-//             }
-//             else
-//             {
-//                 Log.Success($"Adding key '{key}' to StackingDictionary.");
-//                 base[key] = value;
-//             }
-//         }
-//     }
-// }
-
-public class StackingDictionary(IDictionary<string, string> backingDictionary) : IDictionary<string, string>
+public class StackingDictionary<TKey, TValue> : IDictionary<TKey, TValue> where TKey : notnull
 {
-    private readonly IDictionary<string, string> _backingDictionary = backingDictionary;
-    
-    public string this[string key]
+    private readonly IDictionary<TKey, TValue> _backingDictionary;
+    private readonly IDictionary<TKey, int> _keyCounts = new Dictionary<TKey, int>();
+
+    public StackingDictionary(IDictionary<TKey, TValue> backingDictionary)
+    {
+        if (typeof(TKey) != typeof(string))
+        {
+            throw new InvalidOperationException($"StackingDictionary only supports string keys! Why was it given a '{typeof(TKey)}'?");
+        }
+        _backingDictionary = backingDictionary;
+    }
+
+    public TValue this[TKey key]
     {
         get => _backingDictionary[key];
         set
         {
-            if (_backingDictionary.ContainsKey(key))
+            if (_backingDictionary.TryAdd(key, value)) return;
+            
+            if (!_keyCounts.TryAdd(key, 1))
             {
-                Log.Critical($"Key '{key}' already exists in StackingDictionary. Appending a GUID to the key.");
-                string newKey = $"{key}_{Guid.NewGuid()}";
-                _backingDictionary[newKey] = value;
+                _keyCounts[key]++;
             }
-            else
-            {
-                Log.Success($"Adding key '{key}' to StackingDictionary.");
-                _backingDictionary[key] = value;
-            }
+
+            var newKey = $"{key}#{_keyCounts[key]}";
+            _backingDictionary[(TKey)(object)newKey] = value;
         }
     }
 
-    public StackingDictionary() : this(new Dictionary<string, string>())
-    {
-    }
-    
-    public static implicit operator StackingDictionary(Dictionary<string, string> dictionary)
-    {
-        return new StackingDictionary(dictionary);
-    }
-    
-    public static implicit operator Dictionary<string, string>(StackingDictionary stackingDictionary)
-    {
-        return new Dictionary<string, string>(stackingDictionary._backingDictionary);
-    }
-
-    public IEnumerator<KeyValuePair<string, string>> GetEnumerator()
+    public IEnumerator<KeyValuePair<TKey, TValue>> GetEnumerator()
     {
         return _backingDictionary.GetEnumerator();
     }
@@ -76,7 +47,7 @@ public class StackingDictionary(IDictionary<string, string> backingDictionary) :
         return ((IEnumerable)_backingDictionary).GetEnumerator();
     }
 
-    public void Add(KeyValuePair<string, string> item)
+    public void Add(KeyValuePair<TKey, TValue> item)
     {
         _backingDictionary.Add(item);
     }
@@ -86,17 +57,17 @@ public class StackingDictionary(IDictionary<string, string> backingDictionary) :
         _backingDictionary.Clear();
     }
 
-    public bool Contains(KeyValuePair<string, string> item)
+    public bool Contains(KeyValuePair<TKey, TValue> item)
     {
         return _backingDictionary.Contains(item);
     }
 
-    public void CopyTo(KeyValuePair<string, string>[] array, int arrayIndex)
+    public void CopyTo(KeyValuePair<TKey, TValue>[] array, int arrayIndex)
     {
         _backingDictionary.CopyTo(array, arrayIndex);
     }
 
-    public bool Remove(KeyValuePair<string, string> item)
+    public bool Remove(KeyValuePair<TKey, TValue> item)
     {
         return _backingDictionary.Remove(item);
     }
@@ -105,27 +76,27 @@ public class StackingDictionary(IDictionary<string, string> backingDictionary) :
 
     public bool IsReadOnly => _backingDictionary.IsReadOnly;
 
-    public void Add(string key, string value)
+    public void Add(TKey key, TValue value)
     {
         _backingDictionary.Add(key, value);
     }
 
-    public bool ContainsKey(string key)
+    public bool ContainsKey(TKey key)
     {
         return _backingDictionary.ContainsKey(key);
     }
 
-    public bool Remove(string key)
+    public bool Remove(TKey key)
     {
         return _backingDictionary.Remove(key);
     }
 
-    public bool TryGetValue(string key, [MaybeNullWhen(false)] out string value)
+    public bool TryGetValue(TKey key, [MaybeNullWhen(false)] out TValue value)
     {
         return _backingDictionary.TryGetValue(key, out value);
     }
 
-    public ICollection<string> Keys => _backingDictionary.Keys;
+    public ICollection<TKey> Keys => _backingDictionary.Keys;
 
-    public ICollection<string> Values => _backingDictionary.Values;
+    public ICollection<TValue> Values => _backingDictionary.Values;
 }
