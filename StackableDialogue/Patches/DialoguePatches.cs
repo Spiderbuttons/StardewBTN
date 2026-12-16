@@ -1,5 +1,10 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
 using HarmonyLib;
+using SpiderCore.Common.Logging;
 using StardewValley;
 using StardewValley.Locations;
 using CollectionExtensions = System.Collections.Generic.CollectionExtensions;
@@ -99,6 +104,28 @@ public static class DialoguePatches
                 methodName: nameof(IslandSouth_GetLocationOverrideDialogue_Postfix)
             )
         );
+        
+        harmony.Patch(
+            original: AccessTools.Method(
+                type: typeof(NPC),
+                name: nameof(NPC.tryToReceiveActiveObject)
+            ),
+            transpiler: new HarmonyMethod(
+                methodType: typeof(DialoguePatches),
+                methodName: nameof(NPC_tryToReceiveActiveObject_Transpiler)
+            )
+        );
+        
+        harmony.Patch(
+            original: AccessTools.Method(
+                type: typeof(Event),
+                name: nameof(Event.checkAction)
+            ),
+            transpiler: new HarmonyMethod(
+                methodType: typeof(DialoguePatches),
+                methodName: nameof(NPC_tryToReceiveActiveObject_Transpiler)
+            )
+        );
     }
 
     public static void NPC_TryGetDialogue_Prefix(NPC __instance, ref string key)
@@ -124,6 +151,50 @@ public static class DialoguePatches
             ? $"{assetName}:{dialogue.Key}"
             : translationKey;
     }
+    
+    public static IEnumerable<CodeInstruction> NPC_tryToReceiveActiveObject_Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator il, MethodBase original)
+    {
+        var code = instructions.ToList();
+        try
+        {
+            var matcher = new CodeMatcher(code, il);
+
+            string matchString = original.Name switch 
+            {
+                nameof(NPC.tryToReceiveActiveObject) => ":breakUp",
+                nameof(Event.checkAction) => ":divorced",
+                _ => throw new InvalidOperationException()
+            };
+            matcher.MatchStartForward(
+                new CodeMatch(OpCodes.Ldstr, matchString)
+            ).ThrowIfNotMatch($"Unable to find '{matchString}' string.");
+
+            matcher.MatchStartForward(
+                new CodeMatch(OpCodes.Newobj,
+                    AccessTools.Constructor(typeof(Dialogue), [typeof(NPC), typeof(string), typeof(bool)]))
+            ).ThrowIfNotMatch($"Unable to find Dialogue constructor.");
+
+            matcher.Advance(-1);
+            
+            CodeInstruction npcLoader = original.Name switch 
+            {
+                nameof(NPC.tryToReceiveActiveObject) => new CodeInstruction(OpCodes.Ldarg_0),
+                nameof(Event.checkAction) => new CodeInstruction(OpCodes.Ldloc_S, 36),
+                _ => throw new InvalidOperationException()
+            };
+            matcher.InsertAndAdvance(
+                npcLoader,
+                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(DialoguePatches), nameof(Dialogue_Constructor_Precept)))
+            );
+
+            return matcher.InstructionEnumeration();
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Failed to transpile {original.DeclaringType?.FullName}::{original.Name}(): {e}");
+            return code;
+        }
+    }
 
     public static IEnumerable<CodeInstruction> Dictionary_TryGetValue_ReplacerTranspiler(IEnumerable<CodeInstruction> instructions)
     {
@@ -144,6 +215,14 @@ public static class DialoguePatches
             from: getValueOrDefaultMethod?.MakeGenericMethod(typeof(string), typeof(string)),
             to: AccessTools.Method(typeof(DialoguePatches), nameof(GetValueOrDefault_Replacement))
         );
+    }
+
+    private static string Dialogue_Constructor_Precept(string translationKey, NPC npc)
+    {
+        Game1.content.parseStringPath(translationKey, out var assetName, out var key);
+        return StackableDialogue.StackableDialogueApi.TryGetRandomEntryFromBaseKey(npc.Dialogue, key, out var dialogue)
+            ? $"{assetName}:{dialogue.Key}"
+            : translationKey;
     }
 
     private static bool TryGetValue_Replacement(this Dictionary<string, string> dictionary, string key, out string? value)
