@@ -1,11 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
     <Import Project="$(SolutionDir)common.targets"/>
     <PropertyGroup>
-        <AssemblyName>DontTouchThatDialogue</AssemblyName>
-        <RootNamespace>DontTouchThatDialogue</RootNamespace>
+        <AssemblyName>StackableDialogue</AssemblyName>
+        <RootNamespace>StackableDialogue</RootNamespace>
         <Version>1.0.0</Version>
-        <ModFolderName>DontTouchThatDialogue</ModFolderName>
-        <Title>DontTouchThatDialogue</Title>
+        <ModFolderName>StackableDialogue</ModFolderName>
+        <Title>StackableDialogue</Title>
     </PropertyGroup>
 
     <ItemGroup>
@@ -25,11 +25,5 @@
         <Publicize Include="StardewModdingAPI"/>
         <Publicize Include="Stardew Valley"/>
         <Publicize Include="StardewValley.GameData"/>
-        <Publicize Include="MonoGame.Framework" IncludeVirtualMembers="false"/>
-        <Publicize Include="MonoGame.Framework:Microsoft.Xna.Framework.Content.ContentManager.OpenStream" />
     </ItemGroup>
-
-    <PropertyGroup>
-        <PublicizerClearCacheOnClean>true</PublicizerClearCacheOnClean>
-    </PropertyGroup>
 </Project>

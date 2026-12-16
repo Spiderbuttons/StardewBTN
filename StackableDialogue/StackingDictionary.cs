@@ -2,22 +2,22 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using SpiderCore.Common.Logging;
 
-namespace DontTouchThatDialogue;
+namespace StackableDialogue;
 
 public class StackingDictionary<TKey, TValue> : IDictionary<TKey, TValue> where TKey : notnull
 {
     private readonly IDictionary<TKey, TValue> _backingDictionary;
-    private readonly IDictionary<TKey, int> _keyCounts = new Dictionary<TKey, int>();
+    private readonly string _editorId;
 
-    public StackingDictionary(IDictionary<TKey, TValue> backingDictionary)
+    public StackingDictionary(IDictionary<TKey, TValue> backingDictionary, string? editorId)
     {
         if (typeof(TKey) != typeof(string))
         {
             throw new InvalidOperationException($"StackingDictionary only supports string keys! Why was it given a '{typeof(TKey)}'?");
         }
         _backingDictionary = backingDictionary;
+        _editorId = editorId ?? "Unknown";
     }
 
     public TValue this[TKey key]
@@ -25,15 +25,13 @@ public class StackingDictionary<TKey, TValue> : IDictionary<TKey, TValue> where 
         get => _backingDictionary[key];
         set
         {
-            if (_backingDictionary.TryAdd(key, value)) return;
-            
-            if (!_keyCounts.TryAdd(key, 1))
+            var taggedKey = $"{key}/{StackableDialogue.UNIQUE_ID}/{_editorId}";
+            if (_backingDictionary.TryAdd(key, value))
             {
-                _keyCounts[key]++;
+                taggedKey += "/Initial";
             }
 
-            var newKey = $"{key}#{_keyCounts[key]}";
-            _backingDictionary[(TKey)(object)newKey] = value;
+            _backingDictionary[(TKey)(object)taggedKey] = value;
         }
     }
 

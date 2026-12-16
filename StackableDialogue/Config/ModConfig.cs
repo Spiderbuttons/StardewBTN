@@ -3,7 +3,7 @@ using SpiderCore.Common.Integration;
 
 // ReSharper disable MemberCanBePrivate.Global
 
-namespace DontTouchThatDialogue.Config
+namespace StackableDialogue.Config
 {
     public sealed class ModConfig
     {

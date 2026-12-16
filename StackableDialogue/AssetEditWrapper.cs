@@ -1,19 +1,18 @@
 ﻿using System;
 using System.Collections.Generic;
-using HarmonyLib;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 
 #pragma warning disable CS8714 // The type cannot be used as type parameter in the generic type or method. Nullability of type argument doesn't match 'notnull' constraint.
 
-namespace DontTouchThatDialogue;
+namespace StackableDialogue;
 
 public static class AssetEditWrapper
 {
-    private sealed class WrappedAssetData(IAssetData original) : IAssetData
+    private sealed class WrappedAssetData(IAssetData original, string editorId) : IAssetData
     {
-        public object Data => original.Data;
-        
+        public object Data => new StackingDictionary<string, string>((original.Data as IDictionary<string, string>)!, editorId);
+
         public string? Locale => original.Locale;
 
         public IAssetName Name => original.Name;
@@ -22,7 +21,7 @@ public static class AssetEditWrapper
 
         public Type DataType => original.DataType;
 
-        public IAssetDataForDictionary<TKey, TValue> AsDictionary<TKey, TValue>() => new WrappedAssetDataForDictionary<TKey, TValue>(original.AsDictionary<TKey, TValue>());
+        public IAssetDataForDictionary<TKey, TValue> AsDictionary<TKey, TValue>() => new WrappedAssetDataForDictionary<TKey, TValue>(original.AsDictionary<TKey, TValue>(), editorId);
 
         public IAssetDataForImage AsImage() => original.AsImage();
 
@@ -33,9 +32,9 @@ public static class AssetEditWrapper
         public void ReplaceWith(object value) => original.ReplaceWith(value);
     }
 
-    private sealed class WrappedAssetDataForDictionary<TKey, TValue>(IAssetDataForDictionary<TKey, TValue> original) : IAssetDataForDictionary<TKey, TValue> where TKey : notnull
+    private sealed class WrappedAssetDataForDictionary<TKey, TValue>(IAssetDataForDictionary<TKey, TValue> original, string editorId) : IAssetDataForDictionary<TKey, TValue> where TKey : notnull
     {
-        public IDictionary<TKey, TValue> Data => new StackingDictionary<TKey, TValue>(original.Data);
+        public IDictionary<TKey, TValue> Data => new StackingDictionary<TKey, TValue>(original.Data, editorId);
 
         public string? Locale => original.Locale;
 
@@ -56,7 +55,7 @@ public static class AssetEditWrapper
         var originalApply = apply;
         apply = asset =>
         {
-            var wrappedAsset = new WrappedAssetData(asset);
+            var wrappedAsset = new WrappedAssetData(asset, editorId: onBehalfOf ?? __instance.GetMod().Manifest.UniqueID);
             originalApply(wrappedAsset);
         };
     }
