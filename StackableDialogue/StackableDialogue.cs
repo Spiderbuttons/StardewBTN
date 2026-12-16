@@ -87,13 +87,13 @@ namespace StackableDialogue
                 var haleyNpc = Game1.getCharacterFromName("Haley");
                 if (haleyNpc is null) return;
                 
-                StackableDialogueApi.TryGetRandomDialogueFromBaseKey(haleyNpc, "winter_Tue10", out var dialogue);
+                StackableDialogueApi.TryGetRandomEntryFromBaseKey(haleyNpc.Dialogue, "Sun4", out var dialogue);
                 if (dialogue is null) return;
-                Log.Success($"Random dialogue for winter_Tue10: {dialogue}");
+                Log.Success($"Random dialogue for Sun4: {dialogue}");
                 
-                StackableDialogueApi.TryGetAllPossibleDialoguesFromBaseKey(haleyNpc, "winter_Tue10", out var dialogues);
+                StackableDialogueApi.TryGetAllPossibleEntriesFromBaseKey(haleyNpc.Dialogue, "Sun4", out var dialogues);
                 if (dialogues is null) return;
-                Log.Success($"All possible dialogues for winter_Tue10:");
+                Log.Success($"All possible dialogues for Sun4:");
                 foreach (var dialogueEntry in dialogues)
                 {
                     Log.Debug($"\e[31m{dialogueEntry.Key}\e[0m: \e[36m{dialogueEntry}\e[0m");
@@ -102,30 +102,33 @@ namespace StackableDialogue
             
             if (e.Button is SButton.F2)
             {
-                var characters = Game1.content.Load<Dictionary<string, CharacterData>>(@"Data/Characters").Keys
-                    .ToList();
-
-                foreach (var characterName in characters)
-                {
-                    string dialogueAsset = $@"Characters\Dialogue\{characterName}";
-                    IAssetName asset = Helper.GameContent.ParseAssetName(dialogueAsset);
-                    if (!Helper.GameContent.DoesAssetExist<Dictionary<string, string>>(asset))
-                    {
-                        continue;
-                    }
-                    
-                    Helper.GameContent.InvalidateCache(dialogueAsset);
-                    var dial = Game1.content.Load<Dictionary<string, string>>(dialogueAsset);
-                    Log.Success($"Dialogue for {characterName} has {dial.Count} entries.");
-
-                    if (characterName is not "Haley") continue;
-                    
-                    var sortedDictionary = new SortedDictionary<string, string>(dial);
-                    foreach (var (key, value) in sortedDictionary)
-                    {
-                        Log.Debug($"\e[33m{key}\e[0m: \e[36m{value}\e[0m");
-                    }
-                }
+                var lewis = Game1.getCharacterFromName("Lewis");
+                lewis?.arriveAt(Game1.getLocationFromName("Saloon"));
+                
+                // var characters = Game1.content.Load<Dictionary<string, CharacterData>>(@"Data/Characters").Keys
+                //     .ToList();
+                //
+                // foreach (var characterName in characters)
+                // {
+                //     string dialogueAsset = $@"Characters\Dialogue\{characterName}";
+                //     IAssetName asset = Helper.GameContent.ParseAssetName(dialogueAsset);
+                //     if (!Helper.GameContent.DoesAssetExist<Dictionary<string, string>>(asset))
+                //     {
+                //         continue;
+                //     }
+                //     
+                //     Helper.GameContent.InvalidateCache(dialogueAsset);
+                //     var dial = Game1.content.Load<Dictionary<string, string>>(dialogueAsset);
+                //     Log.Success($"Dialogue for {characterName} has {dial.Count} entries.");
+                //
+                //     if (characterName is not "Haley") continue;
+                //     
+                //     var sortedDictionary = new SortedDictionary<string, string>(dial);
+                //     foreach (var (key, value) in sortedDictionary)
+                //     {
+                //         Log.Debug($"\e[33m{key}\e[0m: \e[36m{value}\e[0m");
+                //     }
+                // }
             }
             
             if (!Context.IsWorldReady)

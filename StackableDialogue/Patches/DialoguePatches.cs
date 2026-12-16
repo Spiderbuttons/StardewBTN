@@ -1,5 +1,8 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
 using HarmonyLib;
 using SpiderCore.Common.Logging;
 using StardewValley;
@@ -7,7 +10,7 @@ using StardewValley.Extensions;
 
 namespace StackableDialogue.Patches;
 
-public class DialoguePatches
+public static class DialoguePatches
 {
     public static void Patch(Harmony harmony)
     {
@@ -32,6 +35,28 @@ public class DialoguePatches
             prefix: new HarmonyMethod(
                 methodType: typeof(DialoguePatches),
                 methodName: nameof(NPC_TryGetDialogue_Prefix)
+            )
+        );
+        
+        harmony.Patch(
+            original: AccessTools.Method(
+                type: typeof(NPC),
+                name: nameof(NPC.arriveAt)
+            ),
+            transpiler: new HarmonyMethod(
+                methodType: typeof(DialoguePatches),
+                methodName: nameof(NPC_DialogueTryGetValue_Transpiler)
+            )
+        );
+        
+        harmony.Patch(
+            original: AccessTools.Method(
+                type: typeof(NPC),
+                name: nameof(NPC.performTenMinuteUpdate)
+            ),
+            transpiler: new HarmonyMethod(
+                methodType: typeof(DialoguePatches),
+                methodName: nameof(NPC_DialogueTryGetValue_Transpiler)
             )
         );
     }

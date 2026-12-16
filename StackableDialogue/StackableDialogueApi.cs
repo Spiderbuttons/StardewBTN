@@ -8,9 +8,9 @@ namespace StackableDialogue;
 
 public class StackableDialogueApi : IStackableDialogueApi
 {
-    public bool TryGetRandomDialogueFromBaseKey(NPC npc, string key, [NotNullWhen(true)] out IStackedDialogueEntry? dialogue)
+    public bool TryGetRandomEntryFromBaseKey(IDictionary<string, string>? dictionary, string key, [NotNullWhen(true)] out IStackedDictionaryEntry? dialogue)
     {
-        if (!TryGetAllPossibleDialoguesFromBaseKey(npc, key, out var dialogues))
+        if (!TryGetAllPossibleEntriesFromBaseKey(dictionary, key, out var dialogues))
         {
             dialogue = null;
             return false;
@@ -21,17 +21,16 @@ public class StackableDialogueApi : IStackableDialogueApi
         return true;
     }
 
-    public bool TryGetAllPossibleDialoguesFromBaseKey(NPC npc, string key, [NotNullWhen(true)] out IList<IStackedDialogueEntry>? dialogues)
+    public bool TryGetAllPossibleEntriesFromBaseKey(IDictionary<string, string>? dictionary, string key, [NotNullWhen(true)] out IList<IStackedDictionaryEntry>? dialogues)
     {
         dialogues = null;
-        
-        Dictionary<string, string> dictionary = npc.Dialogue;
+
         if (dictionary is null || !dictionary.TryGetValue(key, out var value)) return false;
         
-        List<IStackedDialogueEntry> possibleDialogues = [new StackedDialogueEntry(
+        List<IStackedDictionaryEntry> possibleDialogues = [new StackedDictionaryEntry(
             key: key,
             baseKey: key,
-            dialogue: value,
+            value: value,
             initial: true,
             uniqueId: null
         )];
@@ -53,10 +52,10 @@ public class StackableDialogueApi : IStackableDialogueApi
             // key, but we'd rather return this one with all the identifiers in case those identifiers are useful.
             if (isInitial && possibleDialogues.Count == 1) possibleDialogues.RemoveAt(0);
             
-            possibleDialogues.Add(new StackedDialogueEntry(
+            possibleDialogues.Add(new StackedDictionaryEntry(
                 key: entryKey,
                 baseKey: key,
-                dialogue: entryValue,
+                value: entryValue,
                 initial: isInitial,
                 uniqueId: entryKey.Split('/')[2]
             ));
@@ -67,17 +66,17 @@ public class StackableDialogueApi : IStackableDialogueApi
     }
 }
 
-public class StackedDialogueEntry(string key, string baseKey, string dialogue, bool initial, string? uniqueId)
-    : IStackedDialogueEntry
+public class StackedDictionaryEntry(string key, string baseKey, string value, bool initial, string? uniqueId)
+    : IStackedDictionaryEntry
 {
     public string Key { get; } = key;
     public string BaseKey { get; } = baseKey;
-    public string Dialogue { get; } = dialogue;
+    public string Value { get; } = value;
     public bool Initial { get; } = initial;
     public string? UniqueId { get; } = uniqueId;
 
     public override string ToString()
     {
-        return $"{{Key: {Key}, BaseKey: {BaseKey}, Dialogue: \"{Dialogue}\", Initial: {Initial}, UniqueId: {UniqueId ?? "null"}}}";
+        return $"{{Key: {Key}, BaseKey: {BaseKey}, Dialogue: \"{Value}\", Initial: {Initial}, UniqueId: {UniqueId ?? "null"}}}";
     }
 }
