@@ -2,7 +2,7 @@
     "Name": "Stackable Dialogue",
     "Author": "Spiderbuttons",
     "Version": "1.0.0",
-    "Description": "Allow multiple mods that edit the same dialogue to have an equal chance of appearing, \"stacking\" on top of each other rather than one mod overwriting all the others.",
+    "Description": "Allow multiple mods that edit the same dialogue keys to have an equal chance of appearing, \"stacking\" on top of each other rather than one mod overwriting all the others.",
     "UniqueID": "Spiderbuttons.StackableDialogue",
     "EntryDll": "StackableDialogue.dll",
     "UpdateKeys": [ "Nexus:????" ]
