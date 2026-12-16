@@ -102,9 +102,8 @@ namespace StackableDialogue
             
             if (e.Button is SButton.F2)
             {
-                var lewis = Game1.getCharacterFromName("Lewis");
-                lewis?.arriveAt(Game1.getLocationFromName("Saloon"));
-                
+
+
                 // var characters = Game1.content.Load<Dictionary<string, CharacterData>>(@"Data/Characters").Keys
                 //     .ToList();
                 //
