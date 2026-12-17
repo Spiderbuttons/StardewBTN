@@ -40,7 +40,7 @@ public interface IStackedDictionaryEntry
     public string Key { get; }
     
     /// <summary>
-    /// The base dialogue key that the game would normally use to look up dialogue (i.e. without Stackable Dialogue's identifiers).
+    /// The base dialogue key that the game would normally use to look up a value (i.e. without Stackable Dialogue's identifiers).
     /// </summary>
     /// <example>
     /// winter_4
@@ -48,17 +48,17 @@ public interface IStackedDictionaryEntry
     public string BaseKey { get; }
     
     /// <summary>
-    /// The dialogue value associated with this key.
+    /// The value associated with this key.
     /// </summary>
     public string Value { get; }
     
     /// <summary>
-    /// Whether this dialogue entry was the initial appearance of this key in the Dictionary asset. If this is true, that means this dialogue entry would not have overwritten any existing dialogue, as it was the first time this key was used. If this is false, it means this dialogue entry was added to the Dictionary asset after another dialogue entry with the same base key was already present, and thus this dialogue entry would have overwritten the previous one.
+    /// Whether this entry was the first time this entry's <see cref="BaseKey"/> was used in the dictionary. That is, if this is true, this entry was not going to overwrite an existing entry because there WAS no existing entry. This is always true for keys that were present when the asset was first Loaded (not edited!) and true for any entries added during editing (e.g. a Content Patcher EditData action) if the <see cref="BaseKey"/> was not already present in the dictionary.
     /// </summary>
-    public bool Initial { get; }
+    public bool FirstAppearance { get; }
     
     /// <summary>
-    /// The UniqueId of the mod that added this dialogue, if applicable. If this is null, that means this dialogue was either already present in vanilla or another mod included it in the Dictionary's initial load (e.g. they did a Content Patcher Load action on the original Characters/Dialogue/&lt;NPC&gt; asset that included dialogue).
+    /// If this entry was loaded or edited into the Dictionary asset by a mod, this will be the UniqueId of that mod. If the key was already present in vanilla, the value of this property will be <c>Stardew Valley</c>.
     /// </summary>
-    public string? UniqueId { get; }
+    public string Owner { get; }
 }

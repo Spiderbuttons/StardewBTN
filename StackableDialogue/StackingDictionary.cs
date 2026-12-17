@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using SpiderCore.Common.Logging;
 
 namespace StackableDialogue;
 
@@ -9,15 +10,22 @@ public class StackingDictionary<TKey, TValue> : IDictionary<TKey, TValue> where 
 {
     private readonly IDictionary<TKey, TValue> _backingDictionary;
     private readonly string _editorId;
+    private readonly string _loaderId;
 
-    public StackingDictionary(IDictionary<TKey, TValue> backingDictionary, string? editorId)
+    public StackingDictionary(IDictionary<TKey, TValue> backingDictionary, string editorId, string loaderId)
     {
         if (typeof(TKey) != typeof(string))
         {
             throw new InvalidOperationException($"StackingDictionary only supports string keys! Why was it given a '{typeof(TKey)}'?");
         }
+
+        _editorId = editorId;
+        _loaderId = loaderId;
+        
+        Log.Warn("Initializing StackingDictionary with editorId: " + _editorId + " and loaderId: " + _loaderId);
+        
         _backingDictionary = backingDictionary;
-        _editorId = editorId ?? "Unknown";
+        _backingDictionary[(TKey)(object)$"{StackableDialogue.UNIQUE_ID}/AssetLoader"] = (TValue)(object)_loaderId;
     }
 
     public TValue this[TKey key]
@@ -25,12 +33,29 @@ public class StackingDictionary<TKey, TValue> : IDictionary<TKey, TValue> where 
         get => _backingDictionary[key];
         set
         {
+            if (_editorId == _loaderId)
+            {
+                /*
+                    If you're the one who loaded the asset to begin with, we assume you "own" it.
+                    Thus, any key you are attempting to overwrite is done on purpose and allowed.
+                    This assumption may fail if a mod mistakenly re-Loads a vanilla asset, but
+                    that is what we call "not our problem." We still maintain knowledge of who
+                    added this key vs. other keys because we can assume any key without identifiers
+                    was added by the AssetLoader (see constructor). For vanilla assets the AssetLoader
+                    is always set to "Stardew Valley" so this works in those cases too for telling
+                    modded keys apart from vanilla keys. Again, assuming no one mistakenly re-Loads
+                    a vanilla asset.
+                */
+                _backingDictionary[key] = value;
+                return;
+            }
+            
             var taggedKey = $"{key}/{StackableDialogue.UNIQUE_ID}/{_editorId}";
             if (_backingDictionary.TryAdd(key, value))
             {
-                taggedKey += "/Initial";
+                taggedKey += "/FirstAppearance";
             }
-
+            
             _backingDictionary[(TKey)(object)taggedKey] = value;
         }
     }

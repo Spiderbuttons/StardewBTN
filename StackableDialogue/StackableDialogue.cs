@@ -58,6 +58,7 @@ namespace StackableDialogue
 
             Helper.Events.GameLoop.GameLaunched += OnGameLaunched;
             Helper.Events.Input.ButtonPressed += OnButtonPressed;
+            Helper.Events.Content.AssetRequested += OnAssetRequested;
         }
 
         public override object? GetApi()
@@ -75,6 +76,20 @@ namespace StackableDialogue
         {
             // Relying on Content Patcher internal implementation details... scawy
             if (type == typeof(StackingDictionary<string,string>)) type = typeof(Dictionary<string,string>);
+        }
+        
+        [EventPriority(EventPriority.High)]
+        private void OnAssetRequested(object? sender, AssetRequestedEventArgs e)
+        {
+            if (!e.NameWithoutLocale.IsEquivalentTo("Characters/Dialogue/Vinilla.Honeyfuggle_Honeyfuggle") &&
+                !e.NameWithoutLocale.IsEquivalentTo("Characters/Dialogue/Haley")) return;
+            
+            e.Edit(asset =>
+            {
+                var dict = asset.AsDictionary<string, string>().Data;
+                dict["Sun"] = "Test dialogue";
+                dict["Sun4444"] = "Hello there!";
+            });
         }
 
         private void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
