@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using HarmonyLib;
 using SpiderCore.Common.Integration;
 using SpiderCore.Common.Logging;
@@ -10,7 +9,6 @@ using StackableDialogue.Config;
 using StackableDialogue.Interfaces;
 using StackableDialogue.Patches;
 using StardewValley;
-using StardewValley.GameData.Characters;
 
 // ReSharper disable MemberCanBePrivate.Global
 
@@ -58,10 +56,9 @@ namespace StackableDialogue
 
             Helper.Events.GameLoop.GameLaunched += OnGameLaunched;
             Helper.Events.Input.ButtonPressed += OnButtonPressed;
-            Helper.Events.Content.AssetRequested += OnAssetRequested;
         }
 
-        public override object? GetApi()
+        public override object GetApi()
         {
             return StackableDialogueApi;
         }
@@ -77,36 +74,18 @@ namespace StackableDialogue
             // Relying on Content Patcher internal implementation details... scawy
             if (type == typeof(StackingDictionary<string,string>)) type = typeof(Dictionary<string,string>);
         }
-        
-        [EventPriority(EventPriority.High)]
-        private void OnAssetRequested(object? sender, AssetRequestedEventArgs e)
-        {
-            if (!e.NameWithoutLocale.IsEquivalentTo("Characters/Dialogue/Vinilla.Honeyfuggle_Honeyfuggle") &&
-                !e.NameWithoutLocale.IsEquivalentTo("Characters/Dialogue/Haley")) return;
-            
-            e.Edit(asset =>
-            {
-                var dict = asset.AsDictionary<string, string>().Data;
-                dict["Sun"] = "Test dialogue";
-                dict["Sun4444"] = "Hello there!";
-            });
-        }
 
         private void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
         {
             if (e.Button is SButton.F5)
             {
-                var characters = Game1.content.Load<Dictionary<string, CharacterData>>(@"Data/Characters").Keys
-                    .ToList();
+                var haleyDictionary = Game1.content.Load<Dictionary<string, string>>($"Characters/Dialogue/Vinilla.Honeyfuggle_Honeyfuggle");
                 
-                var haleyNpc = Game1.getCharacterFromName("Haley");
-                if (haleyNpc is null) return;
-                
-                StackableDialogueApi.TryGetRandomEntryFromBaseKey(haleyNpc.Dialogue, "Sun4", out var dialogue);
+                StackableDialogueApi.TryGetRandomEntryFromBaseKey(haleyDictionary, "Sun", out var dialogue);
                 if (dialogue is null) return;
                 Log.Success($"Random dialogue for Sun4: {dialogue}");
                 
-                StackableDialogueApi.TryGetAllPossibleEntriesFromBaseKey(haleyNpc.Dialogue, "Sun4", out var dialogues);
+                StackableDialogueApi.TryGetAllPossibleEntriesFromBaseKey(haleyDictionary, "Sun", out var dialogues);
                 if (dialogues is null) return;
                 Log.Success($"All possible dialogues for Sun4:");
                 foreach (var dialogueEntry in dialogues)

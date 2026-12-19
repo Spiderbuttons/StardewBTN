@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using SpiderCore.Common.Logging;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewModdingAPI.Framework.Content;
@@ -54,22 +53,22 @@ public static class AssetEditWrapper
     {
         if (!__instance.DataType.IsAssignableTo(typeof(IDictionary<string, string>)) ||
             !__instance.NameWithoutLocale.IsDirectlyUnderPath("Characters/Dialogue")) return;
-
-        var loaders = __instance.LoadOperations;
-        string loaderId = "Stardew Valley";
-        if (loaders.Any() && AssertMaxOneRequiredLoader(loaders))
-        {
-            AssetLoadOperation? highestPriority = loaders.MaxBy(op => op.Priority);
-            loaderId = highestPriority?.OnBehalfOf?.Manifest.UniqueID
-                       ?? highestPriority?.Mod.Manifest.UniqueID
-                       ?? "Stardew Valley";
-        }
-
+        
+        var editorId = onBehalfOf ?? __instance.GetMod().Manifest.UniqueID;
         var originalApply = apply;
         apply = asset =>
         {
-            Log.Debug($"Editor: {onBehalfOf ?? __instance.GetMod().Manifest.UniqueID}, Loader: {loaderId}");
-            var wrappedAsset = new WrappedAssetData(asset, editorId: onBehalfOf ?? __instance.GetMod().Manifest.UniqueID, loaderId: loaderId);
+            var loaders = __instance.LoadOperations;
+            var loaderId = "Stardew Valley";
+            if (loaders.Any() && AssertMaxOneRequiredLoader(loaders))
+            {
+                AssetLoadOperation? highestPriority = loaders.MaxBy(op => op.Priority);
+                loaderId = highestPriority?.OnBehalfOf?.Manifest.UniqueID
+                           ?? highestPriority?.Mod.Manifest.UniqueID
+                           ?? "Stardew Valley";
+            }
+            
+            var wrappedAsset = new WrappedAssetData(asset, editorId: editorId, loaderId: loaderId);
             originalApply(wrappedAsset);
         };
     }

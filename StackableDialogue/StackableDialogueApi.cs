@@ -27,28 +27,27 @@ public class StackableDialogueApi : IStackableDialogueApi
 
         if (dictionary is null || !dictionary.TryGetValue(key, out var value)) return false;
 
-        if (!dictionary.TryGetValue($"{StackableDialogue.UNIQUE_ID}/AssetLoader", out var owner))
+        if (!dictionary.TryGetValue(StackingDictionary<string,string>.LOADER_KEY, out var origin))
         {
-            owner = "Stardew Valley";
+            origin = "Stardew Valley";
         }
         List<IStackedDictionaryEntry> possibleDialogues = [new StackedDictionaryEntry(
             key: key,
             baseKey: key,
             value: value,
             firstAppearance: true,
-            owner: owner
+            origin: origin
         )];
         
         foreach (var (entryKey, entryValue) in dictionary)
         {
-            if (!entryKey.StartsWith($"{key}/{StackableDialogue.UNIQUE_ID}/")) continue;
+            if (!entryKey.StartsWith($"{key}{StackingDictionary<string,string>.KEY_SEPARATOR}{StackableDialogue.UNIQUE_ID}{StackingDictionary<string,string>.KEY_SEPARATOR}")) continue;
             
-            if (entryValue.EqualsIgnoreCase(value) && !entryKey.EndsWith("/FirstAppearance"))
+            bool isFirstAppearance = entryKey.EndsWith($"{StackingDictionary<string,string>.KEY_SEPARATOR}{StackingDictionary<string,string>.FIRST_MARKER}");
+            if (entryValue.EqualsIgnoreCase(value) && !isFirstAppearance)
             {
                 continue;
             }
-            
-            bool isFirstAppearance = entryKey.EndsWith("/FirstAppearance");
             
             /*
                 We remove the base key if we find an initial one because, due to the way StackableDictionary works,
@@ -64,7 +63,7 @@ public class StackableDialogueApi : IStackableDialogueApi
                 baseKey: key,
                 value: entryValue,
                 firstAppearance: isFirstAppearance,
-                owner: entryKey.Split('/')[2]
+                origin: entryKey.Split(StackingDictionary<string,string>.KEY_SEPARATOR)[2]
             ));
         }
 
@@ -73,17 +72,17 @@ public class StackableDialogueApi : IStackableDialogueApi
     }
 }
 
-public class StackedDictionaryEntry(string key, string baseKey, string value, bool firstAppearance, string owner)
+public class StackedDictionaryEntry(string key, string baseKey, string value, bool firstAppearance, string origin)
     : IStackedDictionaryEntry
 {
     public string Key { get; } = key;
     public string BaseKey { get; } = baseKey;
     public string Value { get; } = value;
     public bool FirstAppearance { get; } = firstAppearance;
-    public string Owner { get; } = owner;
+    public string Origin { get; } = origin;
 
     public override string ToString()
     {
-        return $"{{Key: {Key}, BaseKey: {BaseKey}, Dialogue: \"{Value}\", Initial: {FirstAppearance}, UniqueId: {Owner}}}";
+        return $"{{Key: {Key}, BaseKey: {BaseKey}, Dialogue: \"{Value}\", Initial: {FirstAppearance}, Origin: {Origin}}}";
     }
 }

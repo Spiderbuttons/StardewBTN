@@ -60,5 +60,5 @@ public interface IStackedDictionaryEntry
     /// <summary>
     /// If this entry was loaded or edited into the Dictionary asset by a mod, this will be the UniqueId of that mod. If the key was already present in vanilla, the value of this property will be <c>Stardew Valley</c>.
     /// </summary>
-    public string Owner { get; }
+    public string Origin { get; }
 }
